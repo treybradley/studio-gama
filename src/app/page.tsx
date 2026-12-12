@@ -4,7 +4,15 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 export default function Home() {
   return (
     <SmoothScroll>
-      <HomePage />
+      <HomePage
+        liquid
+        glass
+        cardGlass
+        grain={false}
+        liquidLook="sample"
+        colorCards
+        fitViewport
+      />
     </SmoothScroll>
   );
 }

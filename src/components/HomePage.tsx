@@ -79,6 +79,8 @@ export function HomePage({
   grain = true,
   invert = false,
   liquidLook = "color",
+  colorCards = false,
+  fitViewport = false,
 }: {
   experiment?: boolean;
   wall?: boolean;
@@ -92,10 +94,13 @@ export function HomePage({
   grain?: boolean;
   invert?: boolean;
   liquidLook?: "color" | "mono" | "sample";
+  colorCards?: boolean;
+  fitViewport?: boolean;
 }) {
-  const grayCards = liquidLook !== "color";
+  const monoLook = liquidLook !== "color";
+  const grayCards = monoLook && !colorCards;
   const grayMedia = grayCards ? "grayscale group-hover:grayscale-0" : "";
-  const chrome = backdrop || tubes || hand || grayCards;
+  const chrome = backdrop || tubes || hand || monoLook;
   const locale = useSyncExternalStore(subscribe, readLocale, () => "es" as const);
   const t = copy[locale];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -126,7 +131,11 @@ export function HomePage({
   }, [menuOpen]);
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-mist text-canopy">
+    <div
+      className={`relative overflow-x-hidden bg-mist text-canopy ${
+        fitViewport ? "min-h-dvh md:h-dvh md:overflow-hidden" : "min-h-dvh"
+      }`}
+    >
       {hand ? (
         <GlassHand item={selectedWork} pair={pair} />
       ) : tubes ? (
@@ -144,20 +153,26 @@ export function HomePage({
       )}
       {experiment ? <HeroReveal item={selectedWork} /> : null}
       {backdrop && !tubes && !hand ? <HeroBackdrop item={selectedWork} /> : null}
-      <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:px-16 md:pb-10 md:pt-14">
-        <header className="flex items-start justify-between gap-4 md:gap-6">
+      <main
+        className={`relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:px-16 md:pt-14 ${
+          fitViewport
+            ? "min-h-dvh md:h-full md:min-h-0 md:overflow-hidden md:pb-8"
+            : "min-h-dvh md:pb-10"
+        }`}
+      >
+        <header className={`flex items-start justify-between gap-4 md:gap-6 ${fitViewport ? "shrink-0" : ""}`}>
           <div
             className={
               glass
-                ? "relative flex w-fit min-w-0 max-w-full flex-col gap-2.5 overflow-hidden rounded-[28px] px-4 py-1 [&>*:not(canvas)]:relative [&>*:not(canvas)]:z-10 md:gap-3.5 md:px-6 md:py-7"
+                ? "relative flex w-fit min-w-0 max-w-full flex-col gap-2.5 overflow-hidden rounded-[28px] px-5 py-5 [&>*:not(canvas)]:relative [&>*:not(canvas)]:z-10 md:gap-3.5 md:px-6 md:py-7"
                 : backdrop
-                  ? "flex w-fit min-w-0 max-w-full flex-col gap-2.5 rounded-[28px] border border-white/45 bg-white/10 px-4 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_8px_28px_rgba(10,22,18,0.08)] backdrop-blur-[28px] backdrop-saturate-150 md:gap-3.5 md:px-6 md:py-7"
+                  ? "flex w-fit min-w-0 max-w-full flex-col gap-2.5 rounded-[28px] border border-white/45 bg-white/10 px-5 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_8px_28px_rgba(10,22,18,0.08)] backdrop-blur-[28px] backdrop-saturate-150 md:gap-3.5 md:px-6 md:py-7"
                   : "flex min-w-0 flex-1 flex-col gap-2.5 py-1 md:gap-3.5 md:py-7"
             }
           >
             {glass ? <LiquidGlass grain={grain} dark={invert} /> : null}
             <div className="flex items-center gap-3">
-              <h1 className={`whitespace-nowrap font-sans text-[30px] font-medium leading-none tracking-[0.06em] md:text-[56px] md:leading-[59px] ${invert ? "text-white" : "text-canopy"}`}>
+              <h1 className={`whitespace-nowrap font-sans text-[30px] font-bold leading-none tracking-[0em] md:text-[56px] md:leading-[59px] ${invert ? "text-white" : "text-canopy"}`}>
                 {t.title}
               </h1>
               <div className="hidden md:block">
@@ -171,17 +186,15 @@ export function HomePage({
               {chrome ? (
                 <>
                   {t.support}{" "}
-                  <a href={CONTACT.deckMailto} className={`underline underline-offset-2 ${invert ? "decoration-white/70 hover:text-white/80" : "decoration-deep/40 hover:text-canopy"}`}>
-                    {t.capabilitiesCta}
-                  </a>{" "}
                   <a
                     href={CONTACT.whatsapp}
                     target="_blank"
                     rel="noreferrer"
-                    className={`underline underline-offset-2 ${invert ? "decoration-white/70 hover:text-white/80" : "decoration-deep/40 hover:text-canopy"}`}
+                    className={`font-bold underline underline-offset-2 ${invert ? "decoration-white/70 hover:text-white/80" : "decoration-deep/40 hover:text-canopy"}`}
                   >
                     {t.contactCta}
-                  </a>
+                  </a>{" "}
+                  {t.contactRest}
                 </>
               ) : (
                 t.support
@@ -271,7 +284,7 @@ export function HomePage({
           </div>
         </header>
 
-        <section className="mt-8 md:mt-10" aria-label="Capabilities">
+        <section className={`mt-8 md:mt-10 ${fitViewport ? "shrink-0" : ""}`} aria-label="Capabilities">
           <div className="caps-track flex w-max">
             {[...t.capabilities, ...t.capabilities].map((label, index) => (
               <span
@@ -284,18 +297,21 @@ export function HomePage({
           </div>
         </section>
 
-        <section className="mt-8 md:mt-[60px]" aria-label="Selected work">
-          <div className="work-track flex w-max">
+        <section
+          className={`mt-8 md:mt-10 ${fitViewport ? "md:flex md:min-h-0 md:flex-1 md:flex-col" : ""}`}
+          aria-label="Selected work"
+        >
+          <div className={`work-track flex w-max ${fitViewport ? "md:h-full md:min-h-0" : ""}`}>
             {[...work, ...work].map((item, index) => (
               <article
                 key={`${item.id}-${index}`}
                 data-work-card=""
                 data-work-id={item.id}
                 onMouseEnter={() => {
-                  if (experiment || backdrop || tubes || hand || grayCards) setSelectedWork(item);
+                  if (experiment || backdrop || tubes || hand || monoLook) setSelectedWork(item);
                 }}
                 onMouseLeave={(event) => {
-                  if ((!backdrop && !grayCards) || tubes || hand) return;
+                  if ((!backdrop && !monoLook) || tubes || hand) return;
                   const next = event.relatedTarget;
                   if (next instanceof Element && next.closest("[data-work-card]")) return;
                   setSelectedWork(null);
@@ -303,8 +319,12 @@ export function HomePage({
                 className={
                   `${grayCards ? "group " : ""}${
                     cardGlass
-                      ? "relative mr-[22px] flex h-[min(390px,52vh)] max-h-[420px] min-h-[280px] w-[min(338px,72vw)] shrink-0 flex-col gap-1.5 overflow-hidden rounded-[31px] border border-white/70 p-3 shadow-[0_12px_31px_rgba(0,0,0,0.1)] [&>*:not(canvas)]:relative [&>*:not(canvas)]:z-10 md:h-[min(470px,62vh)] md:max-h-none md:min-h-0 md:gap-2 md:p-[18px]"
-                      : "mr-[22px] flex h-[min(390px,52vh)] max-h-[420px] min-h-[280px] w-[min(338px,72vw)] shrink-0 flex-col gap-1.5 rounded-[31px] border border-white/70 bg-bone/60 p-3 shadow-[0_12px_31px_rgba(0,0,0,0.1)] backdrop-blur-[22px] md:h-[min(470px,62vh)] md:max-h-none md:min-h-0 md:gap-2 md:p-[18px]"
+                      ? `relative mr-[22px] flex h-[min(390px,52vh)] max-h-[420px] min-h-[280px] w-[min(338px,72vw)] shrink-0 flex-col gap-1.5 overflow-hidden rounded-[31px] border border-white/70 p-3 shadow-[0_12px_31px_rgba(0,0,0,0.1)] [&>*:not(canvas)]:relative [&>*:not(canvas)]:z-10 md:max-h-none md:min-h-0 md:gap-2 md:p-[18px] ${
+                          fitViewport ? "md:h-full" : "md:h-[min(470px,62vh)]"
+                        }`
+                      : `mr-[22px] flex h-[min(390px,52vh)] max-h-[420px] min-h-[280px] w-[min(338px,72vw)] shrink-0 flex-col gap-1.5 rounded-[31px] border border-white/70 bg-bone/60 p-3 shadow-[0_12px_31px_rgba(0,0,0,0.1)] backdrop-blur-[22px] md:max-h-none md:min-h-0 md:gap-2 md:p-[18px] ${
+                          fitViewport ? "md:h-full" : "md:h-[min(470px,62vh)]"
+                        }`
                   }`
                 }
               >

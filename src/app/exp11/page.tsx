@@ -4,7 +4,15 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 export default function ExperimentEleven() {
   return (
     <SmoothScroll>
-      <HomePage liquid glass cardGlass grain={false} liquidLook="sample" />
+      <HomePage
+        liquid
+        glass
+        cardGlass
+        grain={false}
+        liquidLook="sample"
+        colorCards
+        fitViewport
+      />
     </SmoothScroll>
   );
 }
