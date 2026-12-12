@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+:root {
+  --mist: #e7f0ec;
+  --foam: #c8e6de;
+  --lagoon: #3aafa9;
+  --deep: #1f6f63;
+  --canopy: #0a1612;
+  --lime: #b8f26e;
+  --bone: #f7f5f0;
+  --sea: #7ad4c0;
+  --ink: #0a100e;
+}
+
+@theme inline {
+  --color-mist: var(--mist);
+  --color-foam: var(--foam);
+  --color-lagoon: var(--lagoon);
+  --color-deep: var(--deep);
+  --color-canopy: var(--canopy);
+  --color-lime: var(--lime);
+  --color-bone: var(--bone);
+  --color-sea: var(--sea);
+  --color-ink: var(--ink);
+  --font-sans: var(--font-dm-sans);
+  --font-display: var(--font-space-grotesk);
+}
+
+html,
+body {
+  background: var(--mist);
+  color: var(--canopy);
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+.caps-track {
+  animation: marquee-right 42s linear infinite;
+}
+
+.work-track {
+  animation: marquee-left 56s linear infinite;
+}
+
+.work-track:hover,
+.work-track:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caps-track,
+  .work-track {
+    animation: none;
+    transform: none;
+  }
+}
