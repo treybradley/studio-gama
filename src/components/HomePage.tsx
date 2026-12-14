@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Atmosphere } from "@/components/Atmosphere";
+import { FilmGrain } from "@/components/FilmGrain";
 import { GlassHand } from "@/components/GlassHand";
 import { GlassTubes } from "@/components/GlassTubes";
 import { HeroBackdrop } from "@/components/HeroBackdrop";
 import { HeroReveal } from "@/components/HeroReveal";
+import { LiquidControls } from "@/components/LiquidControls";
 import { LiquidField } from "@/components/LiquidField";
 import { LiquidGlass } from "@/components/LiquidGlass";
 import { PlasterWall } from "@/components/PlasterWall";
@@ -72,6 +74,7 @@ export function HomePage({
   liquidLook = "color",
   colorCards = false,
   fitViewport = false,
+  controls = false,
 }: {
   experiment?: boolean;
   wall?: boolean;
@@ -87,6 +90,7 @@ export function HomePage({
   liquidLook?: "color" | "mono" | "sample";
   colorCards?: boolean;
   fitViewport?: boolean;
+  controls?: boolean;
 }) {
   const monoLook = liquidLook !== "color";
   const grayCards = monoLook && !colorCards;
@@ -122,16 +126,26 @@ export function HomePage({
       ) : wall ? (
         <PlasterWall />
       ) : liquid ? (
-        <LiquidField
-          invert={invert}
-          look={liquidLook}
-          media={liquidLook === "sample" ? selectedWork : null}
-        />
+        <div className="pointer-events-none absolute inset-0 isolate overflow-hidden">
+          <LiquidField
+            invert={invert}
+            look={liquidLook}
+            media={liquidLook === "sample" ? selectedWork : null}
+          />
+          <FilmGrain />
+        </div>
       ) : (
         <Atmosphere intense={backdrop} />
       )}
       {experiment ? <HeroReveal item={selectedWork} /> : null}
       {backdrop && !tubes && !hand ? <HeroBackdrop item={selectedWork} /> : null}
+      {backdrop && selectedWork && !invert ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 top-0 z-[2] h-56 bg-gradient-to-b from-mist via-mist/75 to-transparent md:h-72"
+        />
+      ) : null}
+      {controls && liquid ? <LiquidControls /> : null}
       <main
         className={`relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:px-16 md:pt-14 ${
           fitViewport
@@ -143,15 +157,14 @@ export function HomePage({
           <div
             className={
               glass
-                ? "relative flex w-fit min-w-0 max-w-full flex-col gap-2.5 overflow-hidden rounded-[28px] px-5 py-5 [&>*:not(canvas)]:relative [&>*:not(canvas)]:z-10 md:gap-3.5 md:px-6 md:py-7"
+                ? "flex w-fit min-w-0 max-w-full flex-col gap-2.5 px-0 py-0 md:gap-3.5 md:px-0 md:py-0"
                 : backdrop
                   ? "flex w-fit min-w-0 max-w-full flex-col gap-2.5 rounded-[28px] border border-white/45 bg-white/10 px-5 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_8px_28px_rgba(10,22,18,0.08)] backdrop-blur-[28px] backdrop-saturate-150 md:gap-3.5 md:px-6 md:py-7"
                   : "flex min-w-0 flex-1 flex-col gap-2.5 py-1 md:gap-3.5 md:py-7"
             }
           >
-            {glass ? <LiquidGlass grain={grain} dark={invert} /> : null}
             <div className="flex items-center gap-3">
-              <h1 className={`whitespace-nowrap font-sans text-[30px] font-bold leading-none tracking-[0em] md:text-[56px] md:leading-[59px] ${invert ? "text-white" : "text-canopy"}`}>
+              <h1 className={`whitespace-nowrap font-sans text-[30px] font-bold leading-none tracking-[0em] md:text-[48px] md:leading-[50px] ${invert ? "text-white" : "text-canopy"}`}>
                 {t.title}
               </h1>
               <LanguageToggle locale={locale} label={t.lang} switchLabel={t.langSwitch} />
@@ -209,7 +222,7 @@ export function HomePage({
             {[...t.capabilities, ...t.capabilities].map((label, index) => (
               <span
                 key={`${label}-${index}`}
-                className="mr-2.5 rounded-full bg-white/80 px-3.5 py-2 text-[13px] font-medium tracking-[0.04em] text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)] backdrop-blur-[6px]"
+                className="mr-2.5 rounded-full border border-white/60 bg-white/30 px-3.5 py-2 text-[13px] font-medium tracking-[0.04em] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-[16px] backdrop-saturate-150"
               >
                 {label}
               </span>
@@ -274,7 +287,10 @@ export function HomePage({
                   {item.name}
                 </h2>
                 <p className={`text-[14px] font-medium leading-4 tracking-[0.06em] md:text-[17px] md:leading-5 ${invert ? "text-white" : "text-[#3d3d3d]"}`}>
-                  {t.roles[item.id]}
+                  {t.kinds[item.id]}
+                </p>
+                <p className={`text-[13px] font-medium leading-4 tracking-[0.02em] md:text-[15px] md:leading-5 ${invert ? "text-white" : "text-[#3d3d3d]"}`}>
+                  {t.work[item.id]}
                 </p>
               </article>
             ))}

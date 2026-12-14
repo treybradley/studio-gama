@@ -9,14 +9,14 @@ export const CONTACT = {
 
 export const copy = {
   es: {
-    title: "STUDIO GAMA",
+    title: "Studio Gama",
     headline: [
       "Consultoría y producción de tecnología creativa.",
       "Traduciendo conceptos en experiencias de marca impactantes.",
     ],
-    support: "Dirección hasta el build — digital, físico, espacial.",
+    support: "",
     contactCta: "Contáctanos",
-    contactRest: "para ver todas nuestras capacidades",
+    contactRest: "para ver todas nuestras capacidades.",
     whatsapp: "WhatsApp",
     deck: "Deck",
     lang: "Idioma",
@@ -28,27 +28,38 @@ export const copy = {
       "Audio Inmersivo / Espacial",
       "Desarrollo de Sitios y Apps",
     ],
-    roles: {
-      lamer: "Activación experiencial",
-      kidsuper: "Retail / CX",
-      ebay: "Pop-up retail",
-      meta: "Activación en Cannes",
-      mova: "Desarrollo de app",
+    kinds: {
+      lamer: "Activación inmersiva de marca",
+      kidsuper: "Retail de moda",
+      ebay: "Tienda pop-up",
+      meta: "Activación de marca",
+      mova: "App de fitness",
       android: "Estrategia de marca",
-      vibecon: "Consultoría de tecnología creativa",
-      uber: "Activación experiencial",
-      resound: "Gráficos de listening party",
+      replit: "Activación interactiva de marca",
+      uber: "Activación interactiva de marca",
+      resound: "Listening party inmersiva",
+    },
+    work: {
+      lamer: "Tecnología creativa",
+      kidsuper: "Estrategia: experiencia del consumidor",
+      ebay: "Dirección creativa",
+      meta: "Tecnología creativa",
+      mova: "Desarrollo de sitios y apps",
+      android: "Dirección creativa, consultoría de tecnología creativa",
+      replit: "Consultoría de tecnología creativa",
+      uber: "Tecnología creativa",
+      resound: "Tecnología creativa",
     },
   },
   en: {
-    title: "STUDIO GAMA",
+    title: "Studio Gama",
     headline: [
       "Creative technology consulting and production.",
       "Translating concepts into impactful brand experiences.",
     ],
-    support: "Direction through build — digital, physical, spatial.",
+    support: "",
     contactCta: "Contact us",
-    contactRest: "to see our full capabilities",
+    contactRest: "to see our full capabilities.",
     whatsapp: "WhatsApp",
     deck: "Deck",
     lang: "Language",
@@ -60,23 +71,37 @@ export const copy = {
       "Immersive / Spatial Audio",
       "Website & App Development",
     ],
-    roles: {
-      lamer: "Experiential Activation",
-      kidsuper: "Retail / CX",
-      ebay: "Retail Pop-up",
-      meta: "Cannes Activation",
-      mova: "App Development",
+    kinds: {
+      lamer: "Immersive Brand Activation",
+      kidsuper: "Fashion Retail",
+      ebay: "Pop-up Store",
+      meta: "Brand Activation",
+      mova: "Fitness App",
       android: "Brand Strategy",
-      vibecon: "Creative Tech Consulting",
-      uber: "Experiential Activation",
-      resound: "Listening Party Graphics",
+      replit: "Interactive Brand Activation",
+      uber: "Interactive Brand Activation",
+      resound: "Immersive Listening Party",
+    },
+    work: {
+      lamer: "Creative Technology",
+      kidsuper: "Strategy: Consumer Experience",
+      ebay: "Creative Direction",
+      meta: "Creative Technology",
+      mova: "Website & App Development",
+      android: "Creative Direction, Creative Technology Consulting",
+      replit: "Creative Technology Consulting",
+      uber: "Creative Technology",
+      resound: "Creative Technology",
     },
   },
 } as const;
 
+export type WorkId = keyof typeof copy.es.kinds;
+
 export type WorkItem = {
-  id: keyof typeof copy.es.roles;
+  id: WorkId;
   name: string;
+  location: string;
   kind: "video" | "image";
   src: string;
   poster?: string;
@@ -86,6 +111,7 @@ export const work: WorkItem[] = [
   {
     id: "lamer",
     name: "La Mer",
+    location: "Singapore",
     kind: "video",
     src: "/work/la-mer.mp4",
     poster: "/work/la-mer.jpg",
@@ -93,12 +119,14 @@ export const work: WorkItem[] = [
   {
     id: "kidsuper",
     name: "KidSuper",
+    location: "NYC",
     kind: "image",
     src: "/work/kidsuper.gif",
   },
   {
     id: "ebay",
     name: "eBay",
+    location: "NYC",
     kind: "video",
     src: "/work/ebay.mp4",
     poster: "/work/ebay.jpg",
@@ -106,6 +134,7 @@ export const work: WorkItem[] = [
   {
     id: "meta",
     name: "Meta",
+    location: "Cannes",
     kind: "video",
     src: "/work/meta.mp4",
     poster: "/work/meta.jpg",
@@ -113,6 +142,7 @@ export const work: WorkItem[] = [
   {
     id: "mova",
     name: "Mova",
+    location: "Tulum",
     kind: "video",
     src: "/work/mova.mp4?v=3",
     poster: "/work/mova.jpg?v=3",
@@ -120,12 +150,14 @@ export const work: WorkItem[] = [
   {
     id: "android",
     name: "Android",
+    location: "NYC",
     kind: "image",
     src: "/work/android.gif",
   },
   {
-    id: "vibecon",
-    name: "Vibecon",
+    id: "replit",
+    name: "Replit",
+    location: "NYC",
     kind: "video",
     src: "/work/vibecon.mp4?v=2",
     poster: "/work/vibecon.jpg?v=2",
@@ -133,6 +165,7 @@ export const work: WorkItem[] = [
   {
     id: "uber",
     name: "Uber",
+    location: "Chicago",
     kind: "video",
     src: "/work/uber.mp4",
     poster: "/work/uber.jpg",
@@ -140,6 +173,7 @@ export const work: WorkItem[] = [
   {
     id: "resound",
     name: "reSOUND: Rosalía Lux",
+    location: "NYC",
     kind: "image",
     src: "/work/resound-rosalia.webp",
   },

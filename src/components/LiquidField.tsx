@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { WorkItem } from "@/lib/content";
-import { getLiquidSettings } from "@/lib/liquidSettings";
+import { getLiquidSettings, setLiquidFps } from "@/lib/liquidSettings";
 
 const VERT = `
 attribute vec2 aPos;
@@ -29,6 +29,7 @@ uniform float uVelPush;
 uniform float uWake;
 uniform float uWakeSoft;
 uniform float uEdge;
+uniform float uFlip;
 uniform vec3 uC0;
 uniform vec3 uC1;
 uniform vec3 uC2;
@@ -77,6 +78,7 @@ vec3 iridescence(float t) {
 
 void main() {
   vec2 frag = gl_FragCoord.xy;
+  if (uFlip > 0.5) frag.y = uRes.y - frag.y;
   vec2 uv = frag / uRes;
   float minSide = min(uRes.x, uRes.y);
   vec2 p = (frag - 0.5 * uRes) / minSide;
@@ -105,19 +107,21 @@ void main() {
 
   float t = uTime * uTimeSpeed;
   vec2 q = vec2(
-    fbm(p * 1.35 + vec2(t, -t * 0.6)),
-    fbm(p * 1.35 + vec2(5.2, 1.3) - t * 0.8)
+    fbm(p * 1.9 + vec2(t, -t * 0.6)),
+    fbm(p * 1.9 + vec2(5.2, 1.3) - t * 0.8)
   );
   vec2 r = vec2(
-    fbm(p * 1.55 + 3.4 * q + vec2(1.7, 9.2) + t * 0.4),
-    fbm(p * 1.55 + 3.4 * q + vec2(8.3, 2.8) - t * 0.35)
+    fbm(p * 2.15 + 3.4 * q + vec2(1.7, 9.2) + t * 0.4),
+    fbm(p * 2.15 + 3.4 * q + vec2(8.3, 2.8) - t * 0.35)
   );
-  float n = fbm(p * 1.7 + 3.8 * r);
-  float n2 = fbm(p * 2.4 + r * 2.2 + q);
+  float n = fbm(p * 2.35 + 3.8 * r);
+  float n2 = fbm(p * 3.15 + r * 2.2 + q);
+  float n3 = fbm(p * 2.7 + r * 1.4 - q + vec2(4.6, -3.2));
 
-  float body = smoothstep(0.28, 0.72, n);
-  float ribbon = smoothstep(0.38, 0.52, n) * (1.0 - smoothstep(0.58, 0.78, n));
-  ribbon = max(ribbon, smoothstep(0.46, 0.58, n2) * (1.0 - smoothstep(0.64, 0.82, n2)) * 0.75);
+  float body = smoothstep(0.26, 0.74, n);
+  float ribbon = smoothstep(0.34, 0.50, n) * (1.0 - smoothstep(0.56, 0.80, n));
+  ribbon = max(ribbon, smoothstep(0.42, 0.56, n2) * (1.0 - smoothstep(0.62, 0.84, n2)) * 0.75);
+  ribbon = max(ribbon, smoothstep(0.36, 0.52, n3) * (1.0 - smoothstep(0.58, 0.78, n3)) * 0.7);
 
   float hue = fract(n * 1.15 + r.x * 0.45 + q.y * 0.25 + uTime * 0.02);
   vec3 pearl = mix(vec3(0.90, 0.93, 0.92), vec3(0.97, 0.96, 0.94), body);
@@ -125,6 +129,7 @@ void main() {
   vec3 col = mix(pearl, liquid, ribbon * 0.78 + body * 0.16);
 
   float shine = pow(clamp(n2, 0.0, 1.0), 5.0);
+  shine = max(shine, pow(clamp(n3, 0.0, 1.0), 5.2) * 0.65);
   col = mix(col, vec3(1.0), shine * 0.42);
 
   float fringe = ribbon * 0.55;
@@ -233,6 +238,7 @@ export function LiquidField({
     const uWake = gl.getUniformLocation(program, "uWake");
     const uWakeSoft = gl.getUniformLocation(program, "uWakeSoft");
     const uEdge = gl.getUniformLocation(program, "uEdge");
+    const uFlip = gl.getUniformLocation(program, "uFlip");
     const uC0 = gl.getUniformLocation(program, "uC0");
     const uC1 = gl.getUniformLocation(program, "uC1");
     const uC2 = gl.getUniformLocation(program, "uC2");
@@ -261,6 +267,8 @@ export function LiquidField({
     let width = 0;
     let height = 0;
     let sampleTick = 0;
+    let fpsFrames = 0;
+    let fpsStamp = performance.now();
     let appliedRatio = 0;
     const start = performance.now();
 
@@ -329,8 +337,9 @@ export function LiquidField({
 
       const dpr = canvas.width / Math.max(width, 1);
       gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform2f(uMouse, current.x * dpr, (height - current.y) * dpr);
-      gl.uniform2f(uVel, velocity.x * dpr, -velocity.y * dpr);
+      const flipped = settings.flip > 0.5;
+      gl.uniform2f(uMouse, current.x * dpr, flipped ? current.y * dpr : (height - current.y) * dpr);
+      gl.uniform2f(uVel, velocity.x * dpr, flipped ? velocity.y * dpr : -velocity.y * dpr);
       gl.uniform1f(uTime, reduce ? 0 : (now - start) / 1000);
       gl.uniform1f(uInvert, invert ? 1 : 0);
       gl.uniform1f(uCool, cool ? 1 : 0);
@@ -344,11 +353,19 @@ export function LiquidField({
       gl.uniform1f(uWake, settings.wake);
       gl.uniform1f(uWakeSoft, settings.wakeSoft);
       gl.uniform1f(uEdge, settings.edgeNoise);
+      gl.uniform1f(uFlip, flipped ? 1 : 0);
       gl.uniform3f(uC0, palette[0][0], palette[0][1], palette[0][2]);
       gl.uniform3f(uC1, palette[1][0], palette[1][1], palette[1][2]);
       gl.uniform3f(uC2, palette[2][0], palette[2][1], palette[2][2]);
       gl.uniform3f(uC3, palette[3][0], palette[3][1], palette[3][2]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      fpsFrames += 1;
+      if (now - fpsStamp >= 500) {
+        setLiquidFps(Math.round((fpsFrames * 1000) / (now - fpsStamp)));
+        fpsFrames = 0;
+        fpsStamp = now;
+      }
 
       if (document.hidden) {
         frame = 0;

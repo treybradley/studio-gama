@@ -4,7 +4,7 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 export default function ExperimentThree() {
   return (
     <SmoothScroll>
-      <HomePage backdrop />
+      <HomePage backdrop glass cardGlass grain={false} />
     </SmoothScroll>
   );
 }
