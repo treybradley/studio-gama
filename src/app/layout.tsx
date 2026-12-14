@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Sans, Space_Grotesk } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "./globals.css";
@@ -19,13 +19,20 @@ export const metadata: Metadata = {
     "Creative technology consulting and production. Translating concepts into impactful brand experiences.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#e7f0ec",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${dmSans.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`${dmSans.variable} ${spaceGrotesk.variable} min-h-dvh antialiased`}
     >
-      <body className="min-h-full bg-mist font-sans text-canopy">{children}</body>
+      <body className="min-h-dvh bg-mist font-sans text-canopy">{children}</body>
     </html>
   );
 }
