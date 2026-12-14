@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Atmosphere } from "@/components/Atmosphere";
 import { FilmGrain } from "@/components/FilmGrain";
 import { GlassHand } from "@/components/GlassHand";
@@ -33,6 +33,83 @@ function setStoredLocale(locale: Locale) {
   window.localStorage.setItem(STORAGE_KEY, locale);
   document.documentElement.lang = locale;
   listeners.forEach((listener) => listener());
+}
+
+function CardVideo({
+  src,
+  poster,
+  className,
+}: {
+  src: string;
+  poster?: string;
+  className: string;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let visible = false;
+
+    const play = () => {
+      if (reduce || document.hidden || !visible) return;
+      video.muted = true;
+      video.defaultMuted = true;
+      void video.play().catch(() => undefined);
+    };
+
+    const onEnded = () => {
+      video.currentTime = 0;
+      play();
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visible = entries.some((entry) => entry.isIntersecting);
+        if (visible) play();
+        else video.pause();
+      },
+      { threshold: 0.2 },
+    );
+
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.addEventListener("ended", onEnded);
+    video.addEventListener("canplay", play);
+    observer.observe(video);
+
+    const onVisibility = () => {
+      if (document.hidden) video.pause();
+      else play();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      observer.disconnect();
+      video.removeEventListener("ended", onEnded);
+      video.removeEventListener("canplay", play);
+      document.removeEventListener("visibilitychange", onVisibility);
+      video.pause();
+    };
+  }, [src]);
+
+  return (
+    <video
+      ref={ref}
+      className={className}
+      src={src}
+      poster={poster}
+      muted
+      loop
+      playsInline
+      autoPlay
+      preload="auto"
+    />
+  );
 }
 
 function LanguageToggle({
@@ -116,7 +193,7 @@ export function HomePage({
   return (
     <div
       className={`relative overflow-x-hidden bg-mist text-canopy ${
-        fitViewport ? "min-h-dvh md:h-dvh md:overflow-hidden" : "min-h-dvh"
+        fitViewport ? "min-h-[100dvh] min-h-[100lvh] md:h-dvh md:overflow-hidden" : "min-h-[100dvh] min-h-[100lvh]"
       }`}
     >
       {hand ? (
@@ -126,7 +203,7 @@ export function HomePage({
       ) : wall ? (
         <PlasterWall />
       ) : liquid ? (
-        <div className="pointer-events-none absolute inset-0 isolate overflow-hidden">
+        <div className="pointer-events-none fixed top-0 left-0 isolate h-[100dvh] min-h-[100lvh] w-full overflow-hidden">
           <LiquidField
             invert={invert}
             look={liquidLook}
@@ -149,8 +226,8 @@ export function HomePage({
       <main
         className={`relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:px-16 md:pt-14 ${
           fitViewport
-            ? "min-h-dvh md:h-full md:min-h-0 md:overflow-hidden md:pb-8"
-            : "min-h-dvh md:pb-10"
+            ? "min-h-[100dvh] min-h-[100lvh] md:h-full md:min-h-0 md:overflow-hidden md:pb-8"
+            : "min-h-[100dvh] min-h-[100lvh] md:pb-10"
         }`}
       >
         <header className={`flex items-start justify-between gap-4 md:gap-6 ${fitViewport ? "shrink-0" : ""}`}>
@@ -264,15 +341,10 @@ export function HomePage({
                 {cardGlass ? <LiquidGlass radius={31} grain={grain} dark={invert} /> : null}
                 <div className="relative min-h-0 flex-1 overflow-hidden rounded-[22px] bg-canopy/10">
                   {item.kind === "video" ? (
-                    <video
+                    <CardVideo
                       className={`h-full w-full object-cover ${grayMedia}`}
                       src={item.src}
                       poster={item.poster}
-                      muted
-                      loop
-                      playsInline
-                      autoPlay
-                      preload="metadata"
                     />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element

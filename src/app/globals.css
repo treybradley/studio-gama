@@ -29,6 +29,7 @@
 html,
 body {
   min-height: 100dvh;
+  min-height: 100lvh;
   background: var(--mist);
   color: var(--canopy);
 }

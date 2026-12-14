@@ -30,9 +30,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${dmSans.variable} ${spaceGrotesk.variable} min-h-dvh antialiased`}
+      className={`${dmSans.variable} ${spaceGrotesk.variable} min-h-[100dvh] min-h-[100lvh] antialiased`}
     >
-      <body className="min-h-dvh bg-mist font-sans text-canopy">{children}</body>
+      <body className="min-h-[100dvh] min-h-[100lvh] bg-mist font-sans text-canopy">{children}</body>
     </html>
   );
 }
