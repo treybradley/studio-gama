@@ -2,7 +2,7 @@ export type Locale = "es" | "en";
 
 export const CONTACT = {
   email: "treyiscreating@gmail.com",
-  whatsapp: "https://wa.me/19175470606",
+  whatsapp: "https://wa.me/525573744027",
   deckMailto:
     "mailto:treyiscreating@gmail.com?subject=Studio%20Gama%20%E2%80%94%20capabilities%20deck",
 } as const;
