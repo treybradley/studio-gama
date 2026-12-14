@@ -289,7 +289,14 @@ class SharedGlassRenderer {
       "[data-liquid-field], [data-glass-tubes], [data-glass-hand]",
     );
     if (field) {
-      sourceCtx.drawImage(field, originX, originY, window.innerWidth, window.innerHeight);
+      const fieldRect = field.getBoundingClientRect();
+      sourceCtx.drawImage(
+        field,
+        originX + fieldRect.left,
+        originY + fieldRect.top,
+        fieldRect.width,
+        fieldRect.height,
+      );
     }
 
     const backdrop = document.querySelector("[data-hero-backdrop]");

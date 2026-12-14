@@ -253,7 +253,7 @@ export function LiquidField({
     const live = look === "sample";
     const mono = look !== "color";
     const cool = invert && look === "color";
-    const target = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.42 };
+    const target = { x: 0, y: 0 };
     const current = { ...target };
     const velocity = { x: 0, y: 0 };
     const palette = [
@@ -275,13 +275,12 @@ export function LiquidField({
     const resize = () => {
       const settings = getLiquidSettings();
       const dpr = Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
+      const box = canvas.parentElement ?? canvas;
       appliedRatio = settings.pixelRatio;
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = Math.max(1, box.clientWidth);
+      height = Math.max(1, box.clientHeight);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
@@ -379,19 +378,32 @@ export function LiquidField({
     };
 
     const onMove = (event: PointerEvent) => {
-      target.x = event.clientX;
-      target.y = event.clientY;
+      const rect = canvas.getBoundingClientRect();
+      target.x = event.clientX - rect.left;
+      target.y = event.clientY - rect.top;
     };
 
+    const observer = new ResizeObserver(() => resize());
+    observer.observe(canvas.parentElement ?? canvas);
+
     resize();
+    target.x = width * 0.5;
+    target.y = height * 0.42;
+    current.x = target.x;
+    current.y = target.y;
     paint(performance.now());
     window.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("scroll", resize);
     document.addEventListener("visibilitychange", onVisible);
     if (!reduce) window.addEventListener("pointermove", onMove, { passive: true });
 
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
       window.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("scroll", resize);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pointermove", onMove);
       gl.deleteProgram(program);

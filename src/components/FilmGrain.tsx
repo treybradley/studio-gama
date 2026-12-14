@@ -23,12 +23,11 @@ export function FilmGrain() {
       const settings = getLiquidSettings();
       const size = Math.max(settings.grainSize, 0.5);
       appliedSize = size;
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const box = canvas.parentElement ?? canvas;
+      width = Math.max(1, box.clientWidth);
+      height = Math.max(1, box.clientHeight);
       canvas.width = Math.max(1, Math.round(width / size));
       canvas.height = Math.max(1, Math.round(height / size));
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
       lastPaint = 0;
     };
 
@@ -68,14 +67,22 @@ export function FilmGrain() {
       if (!document.hidden && !frame) frame = requestAnimationFrame(paint);
     };
 
+    const observer = new ResizeObserver(() => resize());
+    observer.observe(canvas.parentElement ?? canvas);
+
     resize();
     paint();
     window.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("scroll", resize);
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
       window.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("scroll", resize);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
