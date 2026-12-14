@@ -36,33 +36,24 @@ function setStoredLocale(locale: Locale) {
 function LanguageToggle({
   locale,
   label,
+  switchLabel,
 }: {
   locale: Locale;
   label: string;
+  switchLabel: string;
 }) {
+  const nextLocale = locale === "es" ? "en" : "es";
+
   return (
-    <div
-      className="flex w-fit items-center rounded-full border border-white/90 bg-white/40 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)] backdrop-blur-[6px]"
-      role="group"
-      aria-label={label}
+    <button
+      type="button"
+      onClick={() => setStoredLocale(nextLocale)}
+      aria-label={switchLabel}
+      title={label}
+      className="flex shrink-0 items-center justify-center rounded-full border border-white/90 bg-white/40 px-3 py-1.5 text-[12px] font-medium uppercase tracking-[0.04em] text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)] backdrop-blur-[6px] md:px-3.5 md:py-2 md:text-[13px]"
     >
-      {(["es", "en"] as const).map((code) => {
-        const active = locale === code;
-        return (
-          <button
-            key={code}
-            type="button"
-            onClick={() => setStoredLocale(code)}
-            aria-pressed={active}
-            className={`rounded-full px-3 py-2 text-[13px] font-medium uppercase tracking-[0.04em] ${
-              active ? "bg-sea text-ink" : "text-ink"
-            }`}
-          >
-            {code}
-          </button>
-        );
-      })}
-    </div>
+      {locale}
+    </button>
   );
 }
 
@@ -103,7 +94,6 @@ export function HomePage({
   const chrome = backdrop || tubes || hand || monoLook;
   const locale = useSyncExternalStore(subscribe, readLocale, () => "es" as const);
   const t = copy[locale];
-  const [menuOpen, setMenuOpen] = useState(false);
   const [selectedWork, setSelectedWork] = useState<WorkItem | null>(null);
 
   useEffect(() => {
@@ -118,17 +108,6 @@ export function HomePage({
       video.removeAttribute("autoplay");
     });
   }, []);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
 
   return (
     <div
@@ -175,14 +154,12 @@ export function HomePage({
               <h1 className={`whitespace-nowrap font-sans text-[30px] font-bold leading-none tracking-[0em] md:text-[56px] md:leading-[59px] ${invert ? "text-white" : "text-canopy"}`}>
                 {t.title}
               </h1>
-              <div className="hidden md:block">
-                <LanguageToggle locale={locale} label={t.lang} />
-              </div>
+              <LanguageToggle locale={locale} label={t.lang} switchLabel={t.langSwitch} />
             </div>
             <p className={`max-w-4xl text-[17px] font-medium leading-6 tracking-[-0.01em] md:max-w-3xl md:text-[26px] md:leading-8 ${invert ? "text-white" : "text-canopy"}`}>
               {t.headline[0]} {t.headline[1]}
             </p>
-            <p className={`text-[13px] leading-4 md:text-[15px] md:leading-5 ${invert ? "text-white" : "text-deep"}`}>
+            <p className={`text-[13px] leading-4 md:text-[15px] md:leading-5 ${invert ? "text-white" : "text-[#3d3d3d]"}`}>
               {chrome ? (
                 <>
                   {t.support}{" "}
@@ -190,7 +167,7 @@ export function HomePage({
                     href={CONTACT.whatsapp}
                     target="_blank"
                     rel="noreferrer"
-                    className={`font-bold underline underline-offset-2 ${invert ? "decoration-white/70 hover:text-white/80" : "decoration-deep/40 hover:text-canopy"}`}
+                    className={`font-bold underline underline-offset-2 ${invert ? "decoration-white/70 hover:text-white/80" : "text-[#3d3d3d] decoration-[#3d3d3d]/40 hover:text-[#1f1f1f]"}`}
                   >
                     {t.contactCta}
                   </a>{" "}
@@ -225,63 +202,6 @@ export function HomePage({
             </nav>
           )}
 
-          <div className="relative z-30 shrink-0 md:hidden">
-            <button
-              type="button"
-              aria-expanded={menuOpen}
-              aria-controls="mobile-menu"
-              aria-label={menuOpen ? t.close : t.menu}
-              onClick={() => setMenuOpen((open) => !open)}
-              className="relative z-30 flex size-11 items-center justify-center rounded-full border border-white bg-[#f2efe8]"
-            >
-              <span className="flex w-4 flex-col gap-1" aria-hidden="true">
-                <span className="h-px w-full bg-canopy" />
-                <span className="h-px w-full bg-canopy" />
-                <span className="h-px w-full bg-canopy" />
-              </span>
-            </button>
-
-            {menuOpen ? (
-              <>
-                <button
-                  type="button"
-                  aria-label={t.close}
-                  className="fixed inset-0 z-20 cursor-default bg-transparent"
-                  onClick={() => setMenuOpen(false)}
-                />
-              <div
-                id="mobile-menu"
-                className="absolute right-0 top-[calc(100%+0.5rem)] z-30 flex w-max flex-col gap-3 rounded-[22px] border border-white/70 bg-bone/90 p-3 shadow-[0_12px_31px_rgba(0,0,0,0.12)] backdrop-blur-[22px]"
-              >
-                <LanguageToggle locale={locale} label={t.lang} />
-                {chrome ? null : (
-                  <>
-                    <a
-                      href={CONTACT.whatsapp}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-3 rounded-full border border-white bg-[#f2efe8] px-3 py-2 text-[13px] font-medium text-ink"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/icons/whatsapp.svg" alt="" width={18} height={18} />
-                      {t.whatsapp}
-                    </a>
-                    <a
-                      href={CONTACT.deckMailto}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-3 rounded-full border border-white bg-[#f2efe8] px-3 py-2 text-[13px] font-medium text-ink"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/icons/deck.svg" alt="" width={18} height={18} />
-                      {t.deck}
-                    </a>
-                  </>
-                )}
-              </div>
-              </>
-            ) : null}
-          </div>
         </header>
 
         <section className={`mt-8 md:mt-10 ${fitViewport ? "shrink-0" : ""}`} aria-label="Capabilities">
@@ -289,7 +209,7 @@ export function HomePage({
             {[...t.capabilities, ...t.capabilities].map((label, index) => (
               <span
                 key={`${label}-${index}`}
-                className="mr-2.5 rounded-full border border-sea bg-white/80 px-3.5 py-2 text-[13px] font-medium tracking-[0.04em] text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)] backdrop-blur-[6px]"
+                className="mr-2.5 rounded-full bg-white/80 px-3.5 py-2 text-[13px] font-medium tracking-[0.04em] text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)] backdrop-blur-[6px]"
               >
                 {label}
               </span>
@@ -334,6 +254,7 @@ export function HomePage({
                     <video
                       className={`h-full w-full object-cover ${grayMedia}`}
                       src={item.src}
+                      poster={item.poster}
                       muted
                       loop
                       playsInline
@@ -352,7 +273,7 @@ export function HomePage({
                 <h2 className={`font-display text-[20px] font-medium leading-6 tracking-[-0.01em] md:text-2xl md:leading-8 ${invert ? "text-white" : "text-canopy"}`}>
                   {item.name}
                 </h2>
-                <p className={`text-[14px] font-medium leading-4 tracking-[0.06em] md:text-[17px] md:leading-5 ${invert ? "text-white" : "text-deep"}`}>
+                <p className={`text-[14px] font-medium leading-4 tracking-[0.06em] md:text-[17px] md:leading-5 ${invert ? "text-white" : "text-[#3d3d3d]"}`}>
                   {t.roles[item.id]}
                 </p>
               </article>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { WorkItem } from "@/lib/content";
+import { getLiquidSettings } from "@/lib/liquidSettings";
 
 const VERT = `
 attribute vec2 aPos;
@@ -20,6 +21,14 @@ uniform float uInvert;
 uniform float uCool;
 uniform float uMono;
 uniform float uTint;
+uniform float uOctaves;
+uniform float uTimeSpeed;
+uniform float uFalloff;
+uniform float uPush;
+uniform float uVelPush;
+uniform float uWake;
+uniform float uWakeSoft;
+uniform float uEdge;
 uniform vec3 uC0;
 uniform vec3 uC1;
 uniform vec3 uC2;
@@ -44,6 +53,7 @@ float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
   for (int i = 0; i < 5; i++) {
+    if (float(i) >= uOctaves) break;
     v += a * noise(p);
     p = p * 2.07 + vec2(1.7, 9.2);
     a *= 0.5;
@@ -75,22 +85,25 @@ void main() {
 
   vec2 fromMouse = p - m;
   float dist = length(fromMouse);
-  float near = exp(-dist * dist * 8.5);
-  float wake = exp(-dist * dist * 3.4);
-  vec2 radial = dist > 0.0008 ? fromMouse / dist : vec2(0.0);
-  vec2 tangent = vec2(-radial.y, radial.x);
-  float drag = dot(vel, tangent);
+  float edge = 1.0 + uEdge * (noise(p * 1.5 + vec2(uTime * 0.04, -uTime * 0.03)) - 0.5) * 1.4;
+  float shaped = dist * max(edge, 0.62);
+  float near = exp(-shaped * shaped * uFalloff * 0.32);
+  float wake = exp(-shaped * shaped * max(uWakeSoft * 0.28, 0.35));
+  vec2 flow = vec2(
+    noise(p * 1.7 + vec2(uTime * 0.07, -uTime * 0.05)),
+    noise(p * 1.7 + vec2(4.6 - uTime * 0.05, 2.2 + uTime * 0.04))
+  ) - 0.5;
 
-  p -= radial * near * 0.11;
-  p -= vel * (near * 3.2 + wake * 0.85);
-  p += tangent * drag * near * 1.6;
+  p += flow * near * uPush * 0.42;
+  p -= vel * near * uVelPush * 0.16;
+  p -= vel * wake * uWake * 0.12;
 
   p += vec2(
     sin(uTime * 0.35 + p.y * 2.4),
     cos(uTime * 0.28 + p.x * 2.1)
   ) * 0.035;
 
-  float t = uTime * 0.07;
+  float t = uTime * uTimeSpeed;
   vec2 q = vec2(
     fbm(p * 1.35 + vec2(t, -t * 0.6)),
     fbm(p * 1.35 + vec2(5.2, 1.3) - t * 0.8)
@@ -212,6 +225,14 @@ export function LiquidField({
     const uCool = gl.getUniformLocation(program, "uCool");
     const uMono = gl.getUniformLocation(program, "uMono");
     const uTint = gl.getUniformLocation(program, "uTint");
+    const uOctaves = gl.getUniformLocation(program, "uOctaves");
+    const uTimeSpeed = gl.getUniformLocation(program, "uTimeSpeed");
+    const uFalloff = gl.getUniformLocation(program, "uFalloff");
+    const uPush = gl.getUniformLocation(program, "uPush");
+    const uVelPush = gl.getUniformLocation(program, "uVelPush");
+    const uWake = gl.getUniformLocation(program, "uWake");
+    const uWakeSoft = gl.getUniformLocation(program, "uWakeSoft");
+    const uEdge = gl.getUniformLocation(program, "uEdge");
     const uC0 = gl.getUniformLocation(program, "uC0");
     const uC1 = gl.getUniformLocation(program, "uC1");
     const uC2 = gl.getUniformLocation(program, "uC2");
@@ -239,10 +260,14 @@ export function LiquidField({
     let frame = 0;
     let width = 0;
     let height = 0;
+    let sampleTick = 0;
+    let appliedRatio = 0;
     const start = performance.now();
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const settings = getLiquidSettings();
+      const dpr = Math.min(window.devicePixelRatio || 1, settings.pixelRatio);
+      appliedRatio = settings.pixelRatio;
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.round(width * dpr);
@@ -285,14 +310,20 @@ export function LiquidField({
     };
 
     const paint = (now: number) => {
+      const settings = getLiquidSettings();
+      if (settings.pixelRatio !== appliedRatio) resize();
+
       const prevX = current.x;
       const prevY = current.y;
-      current.x += (target.x - current.x) * 0.06;
-      current.y += (target.y - current.y) * 0.06;
+      current.x += (target.x - current.x) * settings.follow;
+      current.y += (target.y - current.y) * settings.follow;
       velocity.x += (current.x - prevX - velocity.x) * 0.1;
       velocity.y += (current.y - prevY - velocity.y) * 0.1;
 
-      const active = Boolean(mediaRef.current) && sampleMedia();
+      sampleTick += 1;
+      const shouldSample =
+        sampleTick === 1 || sampleTick % Math.max(1, Math.round(settings.sampleEvery)) === 0;
+      const active = Boolean(mediaRef.current) && (shouldSample ? sampleMedia() : tint > 0.02);
       const wantTint = look === "sample" && active ? 1 : 0;
       tint += (wantTint - tint) * 0.14;
 
@@ -305,13 +336,29 @@ export function LiquidField({
       gl.uniform1f(uCool, cool ? 1 : 0);
       gl.uniform1f(uMono, mono ? 1 : 0);
       gl.uniform1f(uTint, tint);
+      gl.uniform1f(uOctaves, settings.octaves);
+      gl.uniform1f(uTimeSpeed, settings.timeSpeed);
+      gl.uniform1f(uFalloff, settings.falloff);
+      gl.uniform1f(uPush, settings.push);
+      gl.uniform1f(uVelPush, settings.velocityPush);
+      gl.uniform1f(uWake, settings.wake);
+      gl.uniform1f(uWakeSoft, settings.wakeSoft);
+      gl.uniform1f(uEdge, settings.edgeNoise);
       gl.uniform3f(uC0, palette[0][0], palette[0][1], palette[0][2]);
       gl.uniform3f(uC1, palette[1][0], palette[1][1], palette[1][2]);
       gl.uniform3f(uC2, palette[2][0], palette[2][1], palette[2][2]);
       gl.uniform3f(uC3, palette[3][0], palette[3][1], palette[3][2]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
+      if (document.hidden) {
+        frame = 0;
+        return;
+      }
       if (!reduce || live) frame = requestAnimationFrame(paint);
+    };
+
+    const onVisible = () => {
+      if (!document.hidden && !frame) frame = requestAnimationFrame(paint);
     };
 
     const onMove = (event: PointerEvent) => {
@@ -322,11 +369,13 @@ export function LiquidField({
     resize();
     paint(performance.now());
     window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", onVisible);
     if (!reduce) window.addEventListener("pointermove", onMove, { passive: true });
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pointermove", onMove);
       gl.deleteProgram(program);
       gl.deleteShader(vert);

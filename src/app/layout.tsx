@@ -16,7 +16,7 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Studio Gama",
   description:
-    "Tecnología creativa de espectro completo. Traduciendo conceptos experienciales al mundo real.",
+    "Creative technology consulting and production. Translating concepts into impactful brand experiences.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
